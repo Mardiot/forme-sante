@@ -91,6 +91,28 @@ dash.calc('seances', {title: 'Séances de la période', description: 'Séances m
   }).sort((x, y) => x.debut < y.debut ? 1 : -1);
 }});
 
+dash.calc('fiche', {title: 'Séance choisie', description: 'Résumé de la séance. « Au-dessus du seuil » additionne le temps passé dans les zones cardiaques 5 à 7.', inputs: ['detail_seance', 'activites', 'reglages'], fn: (detail, activites, reglages) => {
+  if (!detail || !detail.resume) return [];
+  const r = detail.resume, a = activites.find((x) => x.id === r.id) || {}, fr = (v, d) => v.toFixed(d).replace('.', ',');
+  const hm = (m) => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
+  const course = /Run$/.test(a.type || '') && !(a.type === 'Run' && r.vitesse < 1.5), s = r.vitesse ? Math.round(1000 / r.vitesse) : 0;
+  const max = (reglages.find((x) => x.type === a.type) || reglages.find((x) => x.type === 'Other') || {}).max_hr, seuil = r.zones.slice(4).reduce((x, y) => x + y, 0);
+  return [{id: r.id, course, enregistre: r.enregistre, duree: r.duree_min == null ? null : hm(Math.round(r.duree_min)), distance: r.distance_m ? fr(r.distance_m / 1000, 1) + ' km' : null,
+    allure: !r.vitesse ? null : course ? r.allure || Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' /km' : fr(r.vitesse * 3.6, 1) + ' km/h',
+    fc_moy: r.fc_moy == null ? null : Math.round(r.fc_moy) + ' bpm', fc_max: r.fc_max == null ? null : Math.round(r.fc_max) + ' bpm', dplus: r.dplus == null ? null : Math.round(r.dplus) + ' m', calories: r.calories ? Math.round(r.calories).toLocaleString('fr-FR') + ' kcal' : null,
+    effort: r.charge == null ? null : String(Math.round(r.charge)), description: r.description || null, seuil_min: seuil, seuil_texte: hm(Math.round(seuil)), max_depasse: !!(max && r.fc_max > max)}];
+}});
+dash.calc('zones', {title: 'Zones cardiaques de la séance', description: 'Minutes passées dans chaque zone cardiaque d’Intervals.', inputs: ['detail_seance'], fn: (detail) => {
+  const noms = ['Très facile', 'Facile', 'Soutenu', 'Près du seuil', 'Au-dessus', 'Très dur', 'Maximal'];
+  return detail && detail.resume && detail.resume.zones.some((m) => m > 0) ? detail.resume.zones.slice(0, 7).map((m, i) => ({zone: i + 1, nom: noms[i], minutes: Math.round(m)})) : [];
+}});
+dash.calc('parties', {title: 'Étapes de la séance', description: 'Découpage enregistré par Intervals, sans les morceaux de moins de 20 secondes.', inputs: ['detail_seance', 'fiche'], fn: (detail, fiche) => {
+  if (!detail || !detail.tours || !fiche || !fiche[0]) return [];
+  const t = detail.tours.filter((x) => x.duree_s >= 20), ms = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+  return t.length < 2 ? [] : t.map((x, i) => ({n: i + 1, duree: x.duree_s >= 3600 ? Math.floor(x.duree_s / 3600) + ' h ' + String(Math.round(x.duree_s % 3600 / 60)).padStart(2, '0') : ms(Math.round(x.duree_s)), distance: x.distance_m ? (x.distance_m / 1000).toFixed(x.distance_m < 950 ? 2 : 1).replace('.', ',') + ' km' : '', vitesse: x.vitesse || 0,
+    allure: !x.vitesse ? '' : fiche[0].course ? x.allure || ms(Math.round(1000 / x.vitesse)) + ' /km' : (x.vitesse * 3.6).toFixed(1).replace('.', ',') + ' km/h', fc: x.fc == null ? '' : Math.round(x.fc) + ' bpm'}));
+}});
+
 /* Textes */
 const text = (name, src, pick, after) => dash.draw(name, (el) => {
   const s = dash.data(src), r = s.status === 'ok' && s.data ? pick(s.data) : null;
@@ -203,7 +225,8 @@ dash.draw('rows', (el) => {
   if (s.status === 'error' || (s.status === 'ok' && !s.data.length)) { el.append(mk('p', 'm', s.status === 'error' ? 'Les séances n’ont pas pu être chargées.' : 'Aucune séance sur cette période.')); return; }
   if (s.status !== 'ok') return;
   for (const r of all ? s.data : s.data.slice(0, 8)) {
-    const row = mk('div', 'fs-row'), av = mk('div', 'fs-av'), mid = mk('div'), n = mk('div', 'n'), m = mk('div', 'm'), d = mk('div', 'd');
+    const row = mk('button', 'fs-row'), av = mk('span', 'fs-av'), mid = mk('span'), n = mk('span', 'n'), m = mk('span', 'm'), d = mk('span', 'd');
+    row.type = 'button'; row.dataset.id = r.id; row.onclick = () => ouvrir(r.id);
     const val = (tag, k) => mk(tag, '', r[k]);
     av.style.setProperty('--k', dash.colors[rang[r.famille]]);
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -214,6 +237,90 @@ dash.draw('rows', (el) => {
     mid.append(n, m); row.append(av, mid, d); el.append(row);
   }
 });
+/* Fiche d'une séance */
+let ouverte = false, retourY = 0;
+const DESSINS = ['f-nom', 'f-meta', 'f-seuil', 'f-max', 'f-kpi', 'f-mot', 'g-hr', 'g-speed', 'g-alt', 'f-zones', 'f-parties'];
+const vues = () => {
+  document.querySelectorAll('#vue-accueil').forEach((e) => { e.hidden = ouverte; });
+  document.querySelectorAll('#seance').forEach((e) => { e.hidden = !ouverte; });
+  document.querySelectorAll('.fs-seg').forEach((e) => { e.hidden = ouverte; });
+};
+const defile = () => document.scrollingElement;
+function ouvrir(id) {
+  retourY = defile().scrollTop; ouverte = true; vues(); dash.setParams({seance: id}); etatFiche(); DESSINS.forEach((n) => dash.draw(n));
+  document.querySelectorAll('#seance').forEach((e) => e.scrollIntoView({block: 'start'}));
+  document.querySelectorAll('#seance h2').forEach((e) => e.focus({preventScroll: true}));
+  document.dispatchEvent(new CustomEvent('seance-ouverte'));
+}
+function fermer() {
+  if (!ouverte) return;
+  ouverte = false; vues(); dash.draw('rows'); defile().scrollTop = retourY;
+  document.querySelectorAll('.fs-row').forEach((e) => { if (e.dataset.id === dash.params().seance) { e.scrollIntoView({block: 'center'}); e.focus({preventScroll: true}); } });
+}
+/* Ne montre que la séance demandée, jamais la précédente pendant un chargement. */
+const fiche = () => {
+  const s = dash.data('fiche'), f = s.status === 'ok' && s.data ? s.data[0] : null;
+  return {status: f && f.id !== dash.params().seance ? 'loading' : s.status, f: f && f.id === dash.params().seance ? f : null};
+};
+const points = () => {
+  const s = dash.data('courbe'), bon = s.status === 'ok' && s.data[0] && s.data[0].seance === dash.params().seance;
+  return {status: s.status === 'ok' && s.data[0] && !bon ? 'loading' : s.status, data: bon ? s.data : null};
+};
+function etatFiche() {
+  if (!ouverte) return;
+  const {status, f} = fiche(), ok = (k) => { const s = dash.data(k); return !!f && s.status === 'ok' && s.data && s.data.length > 0; };
+  const voir = {intense: !!f && f.seuil_min >= 20, max: !!f && f.max_depasse, main: !!f && !f.enregistre, erreur: status === 'error', mot: !!f && !!f.description, courbes: !!f && f.enregistre, zones: ok('zones'), parties: ok('parties')};
+  if (voir.courbes) { const p = points(); for (const k of ['hr', 'speed', 'alt']) voir['c-' + k] = p.data ? p.data.some((x) => x[k] != null) : p.status !== 'error' || k === 'hr'; }
+  document.querySelectorAll('#seance [data-f]').forEach((e) => { const v = voir[e.dataset.f]; if (v !== undefined) e.hidden = !v; });
+}
+dash.onData(etatFiche);
+document.querySelectorAll('.fs-back').forEach((b) => b.addEventListener('click', () => { fermer(); document.dispatchEvent(new CustomEvent('seance-fermee')); }));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ouverte) { fermer(); document.dispatchEvent(new CustomEvent('seance-fermee')); } });
+const choisie = () => { const s = dash.data('seances'); return s.status === 'ok' ? s.data.find((r) => r.id === dash.params().seance) : null; };
+dash.draw('f-nom', (el) => { const r = ouverte && choisie(); el.textContent = r ? r.nom : '—'; });
+dash.draw('f-meta', (el) => { const r = ouverte && choisie(); el.textContent = r ? r.sport + ' · ' + new Date(r.debut.slice(0, 10)).toLocaleDateString('fr-FR', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) + (r.debut.slice(11, 16) === '00:00' ? '' : ' · ' + r.debut.slice(11, 16).replace(':', ' h ')) : '—'; });
+for (const [n, k] of [['f-seuil', 'seuil_texte'], ['f-max', 'fc_max'], ['f-mot', 'description']]) dash.draw(n, (el) => { const {f} = ouverte ? fiche() : {}; el.textContent = f && f[k] ? f[k] : '—'; });
+dash.draw('f-kpi', (el) => {
+  el.replaceChildren(); if (!ouverte) return;
+  const {status, f} = fiche(); if (status !== 'loading') el.classList.remove('dash-skeleton'); else el.classList.add('dash-skeleton');
+  if (!f) return;
+  for (const [k, nom] of [['duree', 'durée'], ['distance', 'distance'], ['allure', f.course ? 'allure' : 'vitesse'], ['fc_moy', 'cœur moyen'], ['fc_max', 'cœur max'], ['dplus', 'montée'], ['calories', 'dépense'], ['effort', 'effort']]) {
+    if (!f[k]) continue;
+    const c = mk('div'), v = mk('span', 'fs-num', f[k]); c.append(v, mk('span', '', nom)); el.append(c);
+  }
+});
+const TONS = ['var(--color-ok)', 'var(--color-ok)', 'var(--color-warn)', 'var(--color-warn)', 'var(--color-bad)', 'var(--color-bad)', 'var(--color-bad)'];
+dash.draw('f-zones', (el) => {
+  el.replaceChildren(); const s = ouverte && fiche().f ? dash.data('zones') : null; if (!s || s.status !== 'ok') return;
+  const top = Math.max(1, ...s.data.map((z) => z.minutes));
+  for (const z of s.data) { const l = mk('div', 'fs-z'), t = mk('span'), b = mk('i'); b.style.width = z.minutes / top * 100 + '%'; b.style.background = TONS[z.zone - 1]; t.append(b); l.append(mk('span', '', z.nom), t, mk('b', '', z.minutes + ' min')); el.append(l); }
+});
+dash.draw('f-parties', (el) => {
+  el.replaceChildren(); const s = ouverte && fiche().f ? dash.data('parties') : null; if (!s || s.status !== 'ok') return;
+  const top = Math.max(0.1, ...s.data.map((p) => p.vitesse));
+  for (const p of s.data) { const l = mk('div', 'fs-p'), t = mk('span'), b = mk('i', '', p.allure || p.duree); b.style.setProperty('--k', dash.colors[0]); b.style.width = Math.max(45, p.vitesse / top * 100) + '%'; t.append(b); l.append(mk('span', '', p.n), t, mk('span', '', p.distance || p.duree), mk('span', '', p.fc)); el.append(l); }
+});
+const duree = (s) => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+const pas = (v) => { const s = Math.round(1000 / v); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const courbe = (nom, k, c, H, tick, label) => dash.draw(nom, (el) => {
+  el.replaceChildren(); if (!ouverte) return;
+  const {status, data} = points(); el.classList.toggle('dash-skeleton', status === 'loading');
+  if (!data) { if (status === 'error') el.append(mk('p', 'fs-meta', 'La courbe n’a pas pu être chargée.')); return; }
+  const v = data.filter((r) => r[k] != null); if (v.length < 2) return;
+  const course = !!fiche().f?.course, f = frame(el, H, k === 'speed' ? 0 : d3.min(v, (r) => r[k]), d3.max(v, (r) => r[k]), (t) => tick(t, course), 4, label);
+  const x = d3.scaleLinear([0, data.at(-1).temps_s], [f.L + 4, f.W - 6]), id = 'fs-g' + uid++, lg = f.svg.append('defs').append('linearGradient').attr('id', id).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+  lg.append('stop').attr('offset', '0%').style('stop-color', c).style('stop-opacity', 0.35); lg.append('stop').attr('offset', '100%').style('stop-color', c).style('stop-opacity', 0);
+  const ici = (r) => r[k] != null;
+  f.svg.append('path').attr('fill', 'url(#' + id + ')').attr('d', d3.area().defined(ici).x((r) => x(r.temps_s)).y0(H - 24).y1((r) => f.y(r[k]))(data));
+  f.svg.append('path').attr('fill', 'none').attr('stroke-width', 2.5).attr('stroke-linejoin', 'round').style('stroke', c).attr('d', d3.line().defined(ici).x((r) => x(r.temps_s)).y((r) => f.y(r[k]))(data));
+  const fin = data.at(-1).temps_s / 60, pasT = [5, 10, 15, 20, 30, 60, 120, 240].find((p) => fin / p <= Math.max(2, (f.W - f.L) / 75)) || 480;
+  for (let t = 0; t <= fin; t += pasT) { const px = x(t * 60); if (px > f.W - 22) break; f.svg.append('text').attr('x', px).attr('y', H - 6).attr('text-anchor', t ? 'middle' : 'start').text(t ? duree(t * 60) : '0'); }
+  hover(el, f, data.map((r) => x(r.temps_s)), (i) => { const r = data[i]; return ['À ' + duree(r.temps_s), ...(r.hr != null ? ['Cœur : ' + Math.round(r.hr) + ' bpm'] : []), ...(r.speed != null ? [course ? 'Allure : ' + (r.speed > 0.5 ? pas(r.speed) + ' /km' : 'arrêt') : 'Vitesse : ' + (r.speed * 3.6).toFixed(1).replace('.', ',') + ' km/h'] : []), ...(r.alt != null ? ['Altitude : ' + Math.round(r.alt) + ' m'] : [])]; });
+});
+courbe('g-hr', 'hr', 'var(--color-bad)', 200, (t) => String(t), 'Fréquence cardiaque pendant la séance');
+courbe('g-speed', 'speed', dash.colors[0], 150, (t, course) => course ? (t > 0 ? pas(t) : 'arrêt') : Math.round(t * 3.6) + ' km/h', 'Vitesse pendant la séance');
+courbe('g-alt', 'alt', dash.colors[2], 150, (t) => t + ' m', 'Altitude pendant la séance');
+
 document.querySelectorAll('.fs-more').forEach((b) => b.addEventListener('click', () => { all = true; b.hidden = true; dash.draw('rows'); }));
 document.querySelectorAll('.fs-leg i').forEach((i) => { i.style.background = dash.colors[+i.dataset.c]; });
 document.querySelectorAll('.fs-ic').forEach((i) => { i.style.setProperty('--k', i.dataset.k === 'bad' ? 'var(--color-bad)' : dash.colors[+i.dataset.k]); });

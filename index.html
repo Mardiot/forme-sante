@@ -36,6 +36,7 @@
   </div>
 </header>
 
+<div class="fs-vue" id="vue-accueil">
 <p class="avis" id="avis" role="status" hidden></p>
 <section class="fs-hero" id="jour">
   <p class="fs-wait">Tes données se chargent…</p>
@@ -95,6 +96,28 @@
   <h2 class="fs-h2">Dernières séances</h2>
   <div class="fs-list" data-draw="rows"></div>
   <button type="button" class="fs-more">Tout voir</button>
+</section>
+
+</div>
+
+<section class="fs-fiche" id="seance" hidden>
+  <button type="button" class="fs-back">← Retour</button>
+  <div><h2 class="fs-say" tabindex="-1" data-draw="f-nom">—</h2><p class="fs-meta" data-draw="f-meta">—</p></div>
+  <p class="fs-flag" data-f="intense" hidden><span><b data-draw="f-seuil">—</b> au-dessus de ton seuil cardiaque : c’est très intense. Après une séance comme ça, prévois un ou deux jours faciles.</span></p>
+  <p class="fs-flag" data-f="max" hidden><span>Ton cœur est monté à <b data-draw="f-max">—</b>, plus haut que ton maximum réglé dans Intervals. Vérifie ta montre, et vois un médecin si tu t’es senti mal.</span></p>
+  <p class="fs-flag info" data-f="main" hidden>Pas d’enregistrement pour cette séance, donc pas de courbe.</p>
+  <p class="fs-flag info" data-f="erreur" hidden>Les détails n’ont pas pu être chargés. Reviens en arrière et réessaie.</p>
+  <div class="fs-kpi dash-skeleton" style="min-height:64px" data-draw="f-kpi"></div>
+  <p class="fs-mot" data-f="mot" data-draw="f-mot" hidden>—</p>
+  <div class="fs-grid two" style="margin:0" data-f="courbes" hidden>
+    <div class="fs-card" data-f="c-hr" style="grid-column:1/-1"><div class="fs-hd"><h3>Cœur</h3></div><div class="fs-ch dash-skeleton" style="min-height:200px" data-draw="g-hr"></div></div>
+    <div class="fs-card" data-f="c-speed"><div class="fs-hd"><h3>Vitesse</h3></div><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="g-speed"></div></div>
+    <div class="fs-card" data-f="c-alt"><div class="fs-hd"><h3>Altitude</h3></div><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="g-alt"></div></div>
+  </div>
+  <div class="fs-grid two" style="margin:0;align-items:start">
+    <div class="fs-card" data-f="zones" hidden><div class="fs-hd" style="margin-bottom:10px"><h3>Effort du cœur</h3></div><div data-draw="f-zones"></div></div>
+    <div class="fs-card" data-f="parties" hidden><div class="fs-hd" style="margin-bottom:10px"><h3>Étape par étape</h3></div><div data-draw="f-parties"></div></div>
+  </div>
 </section>
 
 <footer class="fs-foot">
