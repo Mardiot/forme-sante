@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://intervals.icu; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1a" media="(prefers-color-scheme: dark)">
+<title>Forme et santé</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<section class="accueil" id="accueil" hidden>
+  <img src="icones/icone-192.png" alt="" width="72" height="72">
+  <h1>Forme et santé</h1>
+  <p>Relie l’app à ton compte Intervals.icu pour voir ton conseil du jour.</p>
+  <form id="connexion">
+    <label for="cle">Ta clé API Intervals</label>
+    <input id="cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <p class="aide">Dans Intervals, ouvre <a href="https://intervals.icu/settings" target="_blank" rel="noopener">les réglages</a>, puis « Developer Settings » tout en bas.</p>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+    <button type="submit" id="valider">Me connecter</button>
+  </form>
+  <button type="button" class="lien" id="exemple">Voir avec des données d’exemple</button>
+  <p class="aide">Ta clé et tes données restent sur cet appareil. L’app ne parle qu’à Intervals.icu et ne fait que lire.</p>
+</section>
+<main class="fs" id="app" hidden>
+<header class="fs-top">
+  <h1 class="fs-h1" id="titre">Forme et santé</h1>
+  <div class="fs-seg" role="group" aria-label="Période affichée">
+    <button type="button" data-p="30">30 jours</button><button type="button" data-p="90">90 jours</button><button type="button" data-p="180">6 mois</button>
+  </div>
+</header>
+
+<p class="avis" id="avis" role="status" hidden></p>
+<section class="fs-hero" id="jour">
+  <p class="fs-wait">Tes données se chargent…</p>
+  <div data-r="vert" hidden><h2 class="fs-say">Feu vert, tu peux pousser</h2><p class="fs-do">Une séance intense si tu en as envie, puis un jour facile.</p></div>
+  <div data-r="orange" hidden><h2 class="fs-say">Aujourd’hui, reste facile</h2><p class="fs-do">30 à 60 min tranquilles, cœur sous <b data-draw="a-orange">—</b>. Ou repos.</p></div>
+  <div data-r="rouge" hidden><h2 class="fs-say">Aujourd’hui, repose-toi</h2><p class="fs-do">Repos ou marche. Pas d’intensité tant que tes signaux sont rouges.</p></div>
+  <div class="fs-sig" id="reperes">
+    <div><i class="fs-dot" data-sig="fc"></i>Cœur <b data-draw="v-fc">—</b></div>
+    <div><i class="fs-dot" data-sig="vfc"></i>Récupération <b data-draw="v-vfc">—</b></div>
+    <div><i class="fs-dot" data-sig="som"></i>Sommeil <b data-draw="v-som">—</b></div>
+    <div><i class="fs-dot" data-sig="forme"></i>Fatigue <b data-draw="v-forme">—</b></div>
+    <div><i class="fs-dot" data-sig="prog"></i>Entraînement <b data-draw="v-prog">—</b></div>
+  </div>
+</section>
+
+<section id="conseils">
+  <h2 class="fs-h2" style="margin-bottom:26px">Mes conseils</h2>
+  <div class="fs-advs">
+    <div class="fs-adv" data-r="allege" hidden><div class="fs-ic" data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/></svg></div><div><h3>Semaine légère</h3><p>Un tiers de volume en moins, sans fractionné. Ta récupération a baissé de <span data-draw="a-allege">—</span> ce mois-ci.</p></div></div>
+    <div class="fs-adv" data-r="hausse" hidden><div class="fs-ic" data-k="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></div><div><h3>Garde le même volume</h3><p>Ton entraînement a augmenté trop vite. N’ajoute rien cette semaine.</p></div></div>
+    <div class="fs-adv" data-r="course" hidden><div class="fs-ic" data-k="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-7l4 1 3-4 3 4 6 3c1.500.700 2 1.700 2 3zM3 20h18"/></svg></div><div><h3>Reprise en douceur</h3><p><span data-draw="a-course">—</span> sans courir. Commence par 2 ou 3 footings faciles.</p></div></div>
+    <div class="fs-adv" data-r="relance" hidden><div class="fs-ic" data-k="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div><div><h3>Ajoute une sortie</h3><p>Tu es bien reposé, c’est le bon moment.</p></div></div>
+    <div class="fs-adv" data-r="renfo" hidden><div class="fs-ic" data-k="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3 9.500v5M18 7v10M21 9.500v5M6 12h12"/></svg></div><div><h3>Renforcement</h3><p>2 × 20 min par semaine. L’escalade compte aussi.</p></div></div>
+    <div class="fs-adv" data-r="nuit" hidden><div class="fs-ic" data-k="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></div><div><h3>Dors plus ce soir</h3><p><span data-draw="a-nuit">—</span> la nuit dernière. Vise au moins 7 h.</p></div></div>
+    <div class="fs-adv" data-r="sommeil" hidden><div class="fs-ic" data-k="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></div><div><h3>Avance ton coucher</h3><p><span data-draw="a-sommeil">—</span> par nuit en moyenne. Gagne 30 min.</p></div></div>
+    <div class="fs-adv" data-r="coeur" hidden><div class="fs-ic" data-k="bad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 14.800 3.500 8.900A4.600 4.600 0 0 1 12 6.500a4.600 4.600 0 0 1 8.500 2.400C20.500 14.800 12 20 12 20z"/></svg></div><div><h3>Ménage ton cœur</h3><p>Au repos, <span data-draw="a-coeur">—</span> de plus que d’habitude. Bois assez, évite l’alcool, repos si tu te sens malade.</p></div></div>
+    <div class="fs-adv" data-r="bouger" hidden><div class="fs-ic" data-k="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div><h3>Marche un peu plus</h3><p><span data-draw="a-bouger">—</span> pas par jour. Ajoute 20 min.</p></div></div>
+    <div class="fs-adv" data-r="ok" hidden><div class="fs-ic" data-k="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div><div><h3>Continue comme ça</h3><p>Sommeil et cœur sont dans tes habitudes.</p></div></div>
+  </div>
+</section>
+
+<section id="sante">
+  <h2 class="fs-h2">Ma santé</h2>
+  <div class="fs-grid two">
+    <div class="fs-card" id="sommeil"><div class="fs-hd"><h3>Sommeil</h3><span data-draw="q-sleep">—</span></div><span class="fs-num" data-draw="d-sleep">—</span><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="c-sleep"></div></div>
+    <div class="fs-card" id="vfc"><div class="fs-hd"><h3>Récupération</h3><span data-draw="q-hrv">—</span></div><span class="fs-num" data-draw="d-hrv">—</span><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="c-hrv"></div></div>
+    <div class="fs-card" id="fcrepos"><div class="fs-hd"><h3>Cœur au repos</h3><span data-draw="q-rhr">—</span></div><span class="fs-num" data-draw="d-rhr">—</span><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="c-rhr"></div></div>
+    <div class="fs-card" id="pas"><div class="fs-hd"><h3>Pas</h3><span data-draw="q-steps">—</span></div><span class="fs-num" data-draw="d-steps">—</span><div class="fs-ch dash-skeleton" style="min-height:150px" data-draw="c-steps"></div></div>
+  </div>
+</section>
+
+<section id="sport">
+  <h2 class="fs-h2">Mon sport</h2>
+  <div class="fs-tot">
+    <div><b class="fs-num" data-draw="t-nb">—</b><span>séances</span></div>
+    <div><b class="fs-num" data-draw="t-h">—</b><span>de sport</span></div>
+    <div><b class="fs-num" data-draw="t-run">—</b><span>de course</span></div>
+    <div><b class="fs-num" data-draw="t-velo">—</b><span>de vélo</span></div>
+  </div>
+  <div class="fs-grid wide">
+    <div class="fs-card" id="volume"><div class="fs-hd"><h3>Heures par semaine</h3></div><p class="fs-leg" style="margin-top:8px"><span><i data-c="0"></i>Course</span><span><i data-c="1"></i>Vélo</span><span><i data-c="2"></i>Ski</span><span><i data-c="3"></i>Arbitrage</span><span><i data-c="4"></i>Autre</span></p><div class="fs-ch dash-skeleton" style="min-height:220px" data-draw="c-vol"></div></div>
+    <div class="fs-card" id="charge"><div class="fs-hd"><h3>Forme et fatigue</h3></div><p class="fs-leg" style="margin-top:8px"><span><i data-c="0"></i>Forme</span><span><i data-c="1"></i>Fatigue</span></p><div class="fs-ch dash-skeleton" style="min-height:220px" data-draw="c-charge"></div></div>
+  </div>
+</section>
+
+<section id="seances">
+  <h2 class="fs-h2">Dernières séances</h2>
+  <div class="fs-list" data-draw="rows"></div>
+  <button type="button" class="fs-more">Tout voir</button>
+</section>
+
+<footer class="fs-foot">
+  <p>Conseils automatiques, pas un avis médical. Si ton cœur au repos reste élevé sans raison claire, parles-en à un médecin. Douleur dans la poitrine ou malaise : appelle le 15.</p>
+  <details><summary>Comment c’est calculé</summary>
+    <p>Signaux : tes 7 derniers jours comparés aux 90 jours d’avant. Alerte si le cœur au repos prend 3 bpm, si la récupération (VFC) baisse de 10 %, si tu dors moins de 7 h par nuit, si la fatigue dépasse la forme de plus de 30 %, ou si la forme monte de plus de 5 points par semaine.</p>
+    <p>Graphiques : un point par jour et la tendance sur 7 jours. Forme : entraînement des 6 dernières semaines. Fatigue : celui des 7 derniers jours. Arbitrage : les « courses » à moins de 1,5 m/s. « Intense » : au moins 45 min à 95 % de ta FC seuil.</p>
+    <p>Sources : sommeil de 7 h ou plus, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4434546/">consensus AASM et SRS</a> ; renforcement deux fois par semaine, <a href="https://www.sports.gouv.fr/adultes-475">ministère des Sports</a> ; séance facile quand la récupération baisse, <a href="https://pubmed.ncbi.nlm.nih.gov/26909534/">étude sur 40 coureurs</a>. Les seuils, les durées et la réduction d’un tiers sont des repères prudents choisis pour cette app.</p>
+  </details>
+  <p class="etat"><span id="maj"></span> <button type="button" id="actualiser">Actualiser</button> <button type="button" id="installer" hidden>Installer l’app</button> <button type="button" id="oublier">Retirer ma clé</button></p>
+</footer>
+</main>
+<script src="d3.js"></script>
+<script src="moteur.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
